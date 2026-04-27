@@ -1,0 +1,49 @@
+name: pancrea_mri_gui
+channels:
+  - conda-forge
+
+dependencies:
+  # Core Python
+  - python=3.10
+  - pip
+
+  # GUI / Napari
+  - napari=0.6.6
+  - pyqt
+  - magicgui
+  - qtpy
+
+  # Scientific computing
+  - numpy=1.26.4
+  - pandas=2.3.3
+  - scipy=1.15.2
+  - scikit-image=0.25.2
+  - scikit-learn=1.7.2
+  - matplotlib
+  - tifffile
+  - imageio
+
+  # Medical image / array formats
+  - nibabel=5.3.2
+  - zarr=2.18.3
+  - dask
+
+  # Utilities
+  - tqdm
+  - pyyaml
+
+  # pip-only or better-installed-through-pip packages
+  - pip:
+      - SimpleITK==2.5.3
+      - pyradiomics==3.0.1
+      - nnunetv2==2.6.2
+      - torch==2.9.1
+      - torchvision==0.24.1
+      - timm==1.0.24
+      - batchgenerators==0.25.1
+      - batchgeneratorsv2==0.3.0
+      - acvl-utils==0.2.5
+      - dynamic-network-architectures==0.4.2
+      - connected-components-3d==3.26.1
+      - einops==0.8.1
+      - yacs==0.1.8
