@@ -12,11 +12,15 @@ After installation, open:
 - **Anaconda Prompt** (Windows), or
 - a terminal where `conda` is available (macOS/Linux).
 
-## 2) Install Anaconda
+## 2) Download parameters
+Download trained segmentation model
+https://drive.google.com/drive/folders/1SgN1fibckBIESo_kzn5wjRiLadzrPRcg?usp=sharing
+
+## 3) Install Anaconda
 Download nnUNet_results folder (trained segmentation model parameter)
 - https://drive.google.com/drive/folders/1SgN1fibckBIESo_kzn5wjRiLadzrPRcg?usp=sharing
 
-## 3) Create the environment from `environment.yml`
+## 4) Create the environment from `environment.yml`
 
 In the project root directory (where `environment.yml` exists), run:
 
@@ -30,13 +34,13 @@ If the environment already exists and you want to update it:
 conda env update -f environment.yml --prune
 ```
 
-## 4) Activate the environment
+## 5) Activate the environment
 
 ```bash
 conda activate pancrea_mri_gui
 ```
 
-## 5) Run the GUI
+## 6) Run the GUI
 
 From the project root directory, run:
 
