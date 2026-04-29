@@ -12,6 +12,11 @@ dependencies:
   - pyqt
   - magicgui
   - qtpy
+  - xcb-util-cursor
+  - xcb-util-keysyms
+  - xcb-util-renderutil
+  - xcb-util-wm
+  - libxkbcommon
 
   # Scientific computing
   - numpy=1.26.4
