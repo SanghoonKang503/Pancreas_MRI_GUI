@@ -1,4 +1,4 @@
-name: pancrea_mri_gui
+name: pancreas_mri_gui
 channels:
   - conda-forge
 
