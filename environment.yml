@@ -1,38 +1,47 @@
 name: pancreas_mri_gui
 channels:
   - conda-forge
-
+  - defaults
 dependencies:
-  # Core Python
+  # ── Core Python ───────────────────────────────────────────────
   - python=3.10
   - pip
-
-  # GUI / Napari
+ 
+  # ── GUI / Napari ──────────────────────────────────────────────
   - napari=0.6.6
   - pyqt
   - magicgui
   - qtpy
-
-  # Scientific computing
-  - numpy=1.26.4
+ 
+  # ── Linux Qt XCB fix (ignored on macOS/Windows) ───────────────
+  - xcb-util-cursor
+  - xcb-util-image
+  - xcb-util-keysyms
+  - xcb-util-renderutil
+ 
+  # ── Scientific computing ──────────────────────────────────────
+  - numpy=1.26.4       # must be in conda section (pyradiomics build dep)
   - pandas=2.3.3
   - scipy=1.15.2
   - scikit-image=0.25.2
   - scikit-learn=1.7.2
   - matplotlib
+  - seaborn
+  - pillow
   - tifffile
   - imageio
-
-  # Medical image / array formats
+ 
+  # ── Medical image / array formats ────────────────────────────
   - nibabel=5.3.2
   - zarr=2.18.3
   - dask
-
-  # Utilities
+ 
+  # ── Utilities ─────────────────────────────────────────────────
   - tqdm
   - pyyaml
-
-  # pip-only or better-installed-through-pip packages
+ 
+  # ── pip-only packages ─────────────────────────────────────────
+  # (numpy already installed above → pyradiomics build succeeds)
   - pip:
       - SimpleITK==2.5.3
       - pyradiomics==3.0.1
@@ -47,4 +56,3 @@ dependencies:
       - connected-components-3d==3.26.1
       - einops==0.8.1
       - yacs==0.1.8
-
