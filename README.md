@@ -26,12 +26,7 @@ In the project root directory (where `environment.yml` exists), run:
 
 ```bash
 conda env create -f environment.yml
-```
-
-If the environment already exists and you want to update it:
-
-```bash
-conda env update -f environment.yml --prune
+conda run -n pancreas_mri_gui pip install pyradiomics==3.0.1 --no-build-isolation
 ```
 
 ## 5) Activate the environment
