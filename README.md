@@ -16,7 +16,7 @@ After installation, open:
 Download trained segmentation model
 https://drive.google.com/drive/folders/1SgN1fibckBIESo_kzn5wjRiLadzrPRcg?usp=sharing
 
-## 3) Install Anaconda
+## 3) Download parameters for segmentation models
 Download nnUNet_results folder (trained segmentation model parameter)
 - https://drive.google.com/drive/folders/1SgN1fibckBIESo_kzn5wjRiLadzrPRcg?usp=sharing
 
@@ -26,21 +26,14 @@ In the project root directory (where `environment.yml` exists), run:
 
 ```bash
 conda env create -f environment.yml
-conda run -n pancreas_mri_gui pip install pyradiomics==3.0.1 --no-build-isolation
+conda activate pancreas_mri_gui
+pip install pyradiomics==3.0.1 --no-build-isolation
 ```
 
-## 5) Activate the environment
-
-```bash
-conda activate pancrea_mri_gui
-```
-
-## 6) Run the GUI
+## 5) Run the GUI
 
 From the project root directory, run:
 
 ```bash
-python napari_gui.py
+python gui_main.py
 ```
-
-The Napari GUI window should open.
