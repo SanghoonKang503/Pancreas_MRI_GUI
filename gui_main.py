@@ -1,4 +1,3 @@
-# napari_gui.py — Local-only version (HPG removed)
 import os, sys, time, tempfile, io, traceback, subprocess, threading, json, shutil
 import numpy as np
 import SimpleITK as sitk
@@ -19,6 +18,7 @@ from qtpy.QtWidgets import (
     QHBoxLayout, QLabel, QLineEdit, QFileDialog, QTextEdit, QSizePolicy,
     QComboBox, QFrame
 )
+from qtpy.QtCore import QObject, QEvent
 
 def show_info(message: str):
     from napari.utils.notifications import show_info as _show_info
@@ -50,7 +50,7 @@ def _auto_device_default() -> str:
     except Exception:
         return "cpu"
 
-APP_TITLE       = "T1D_GUI Demo"
+APP_TITLE       = "Pancreatic radiomics analysis tool"
 DEFAULT_DATASET = os.environ.get("NNV_DATASET", "555")
 DEFAULT_CONFIG  = os.environ.get("NNV_CONFIG",  "3d_fullres")
 DEFAULT_FOLDS   = os.environ.get("NNV_FOLDS",   "0")
@@ -167,6 +167,7 @@ class AppState:
         self.reload_group_csv_func      = None
         self.last_radiomics_csv         = None
         self.group_csv_path             = None
+        self.show_3d_surface            = None
 
     def current_image_path(self) -> Optional[Path]:
         if not self.images: return None
@@ -623,6 +624,9 @@ def build_pyradiomics_panel(viewer, state: AppState):
                 lbl_pred_path.setText(pred.name)
                 show_info(f"Segmented mask loaded: {pred.name}")
                 _refresh_state()
+                # Auto-render 3D surface
+                if state.show_3d_surface:
+                    state.show_3d_surface()
             except Exception as e:
                 show_error(f"Load mask failed: {e}\n{traceback.format_exc()}")
 
@@ -1195,17 +1199,114 @@ def run_inference_local(viewer, state: AppState):
             shutil.rmtree(tmpdir, ignore_errors=True)
 
 
+# ── 3D Surface Overlay (bottom-right of canvas) ─────────────────────────────
+def build_3d_panel(viewer, state):
+    """Create a right-side panel with PyVista 3D surface viewer.
+    The QtInteractor is created lazily (on first use) to avoid stealing
+    napari's OpenGL context at startup."""
+    
+    box = QGroupBox("3D Pancreas")
+    lay = QVBoxLayout(box)
+    lay.setContentsMargins(8, 8, 8, 8)
+    lay.setSpacing(4)
+
+    # Status label
+    status_label = QLabel("Load a segmented mask to view 3D surface")
+    status_label.setStyleSheet("color: gray; font-size: 10px;")
+    lay.addWidget(status_label)
+
+    # Placeholder for the plotter widget (created lazily)
+    _refs = {"plotter_widget": None, "plotter": None}
+
+    def _ensure_plotter():
+        """Create PyVista plotter on first use."""
+        if _refs["plotter"] is not None:
+            return _refs["plotter"]
+
+        from pyvistaqt import QtInteractor
+
+        # Create the QtInteractor widget
+        plotter = QtInteractor(box)
+        plotter.set_background("white")
+        lay.addWidget(plotter.interactor)
+
+        _refs["plotter_widget"] = plotter.interactor
+        _refs["plotter"] = plotter
+        return plotter
+
+    def show_3d_surface():
+        # Find segmentation mask layer
+        pred_layers = [l for l in viewer.layers if l.name.startswith("pred:")]
+        if not pred_layers:
+            lab_layers = [l for l in viewer.layers if l.name.startswith("lab:")]
+            if not lab_layers:
+                show_error("No segmentation mask loaded."); return
+            pred_layers = lab_layers
+
+        mask_layer = pred_layers[0]
+        mask_arr   = np.asarray(mask_layer.data)
+        spacing    = tuple(float(s) for s in mask_layer.scale)
+
+        binary = (mask_arr == 1).astype(np.uint8)
+        if binary.sum() == 0:
+            show_error("Empty mask — nothing to render."); return
+
+        # Lazy-create plotter
+        plotter = _ensure_plotter()
+        status_label.setText("Rendering 3D volume...")
+
+        import pyvista as pv
+
+        # Build PyVista ImageData and extract smooth surface
+        grid = pv.ImageData(
+            dimensions=binary.shape,
+            spacing=spacing,
+        )
+        grid.point_data["mask"] = binary.flatten(order="F")
+        
+        # Extract isosurface and smooth it
+        surface = grid.contour(isosurfaces=[0.5], scalars="mask")
+        surface = surface.smooth(n_iter=100)  # More smoothing for better appearance
+
+        plotter.clear()
+        
+        # Render with solid pancreas color
+        plotter.add_mesh(
+            surface,
+            color="#D2691E",  # Chocolate/pancreas brown color
+            opacity=1.0,  # Fully opaque
+            smooth_shading=True,
+            specular=0.8,
+            specular_power=30,
+            ambient=0.3,
+            diffuse=0.7,
+            show_scalar_bar=False,
+        )
+        
+        plotter.reset_camera()
+        plotter.render()
+
+        status_label.setText("3D volume rendered")
+        show_info("3D volume rendered.")
+
+    state.show_3d_surface = show_3d_surface
+
+    viewer.window.add_dock_widget(box, area="right", name="3D Pancreas Surface")
+
+
 # ── Build full UI ────────────────────────────────────────────────────────────
 def build_ui(viewer, state: AppState):
     build_data_preparation_panel(viewer, state)   # left: Data preparation
     build_pyradiomics_panel(viewer, state)         # left: Pancreas Radiomic Analysis
     build_analysis_plots_panel(viewer, state)      # bottom: Radiomic Feature Visualization
+    build_3d_panel(viewer, state)                  # right: 3D Pancreas Surface
 
 
 # ── Entry point ──────────────────────────────────────────────────────────────
 def main():
     import napari
-    from qtpy.QtCore import Qt
+    from qtpy.QtCore import Qt, QTimer
+    from qtpy.QtWidgets import QApplication
 
     viewer = napari.Viewer(title=APP_TITLE)
     viewer.theme = "light"
@@ -1215,17 +1316,15 @@ def main():
     state = AppState(viewer)
     build_ui(viewer, state)
 
-    # ── Fix maximize button (Linux Qt issue) ──────────────────────────────
+    # ── Maximize window after event loop starts ───────────────────────────
     qt_win = viewer.window._qt_window
-    qt_win.setWindowFlags(
-        Qt.Window |
-        Qt.WindowTitleHint |
-        Qt.WindowSystemMenuHint |
-        Qt.WindowMinimizeButtonHint |
-        Qt.WindowMaximizeButtonHint |
-        Qt.WindowCloseButtonHint
-    )
-    qt_win.show()
+
+    def _delayed_maximize():
+        screen = QApplication.primaryScreen().availableGeometry()
+        qt_win.setGeometry(screen)
+        qt_win.showMaximized()
+
+    QTimer.singleShot(300, _delayed_maximize)
 
     try:
         pd_dir = Path(CFG.get("preds_dir", str(current_dir / "predicts")))
@@ -1239,4 +1338,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
